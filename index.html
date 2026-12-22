@@ -340,20 +340,19 @@
                             <form onsubmit="handleSaveProduct(event)" class="space-y-3">
                                 <input type="hidden" id="prodId">
                                 <div>
-                                    <label class="block text-xs font-medium text-stone-600 mb-1">Nama Produk *</label>
-                                    <input id="prodName" type="text" required placeholder="Contoh: Parcel Nastar & Kastengel"
+                                    <label class="block text-xs font-medium text-stone-600 mb-1">Nama Parcel *</label>
+                                    <input id="prodName" type="text" required placeholder="Contoh: Parcel Lebaran Berkah"
                                         class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-medium text-stone-600 mb-1">Kategori *</label>
                                     <select id="prodCategory" required
-                                        class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
-                                    </select>
+                                        class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30"></select>
                                 </div>
                                 <div class="grid grid-cols-2 gap-3">
                                     <div>
                                         <label class="block text-xs font-medium text-stone-600 mb-1">Harga (Rp) *</label>
-                                        <input id="prodPrice" type="number" min="0" required placeholder="35000"
+                                        <input id="prodPrice" type="number" min="0" required placeholder="150000"
                                             class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
                                     </div>
                                     <div>
@@ -362,29 +361,28 @@
                                             class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
                                     </div>
                                 </div>
-                                <label class="flex items-center gap-2 cursor-pointer pt-0.5">
-                                    <input id="prodAvailable" type="checkbox" checked
-                                        class="w-4 h-4 rounded text-emerald-700 focus:ring-emerald-600">
-                                    <span class="text-xs font-medium text-stone-700">Produk Tersedia (Ready Stock)</span>
+                                <label class="inline-flex items-center gap-2 text-xs font-medium text-stone-700 cursor-pointer pt-0.5">
+                                    <input id="prodAvailable" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-700">
+                                    Tersedia untuk dipesan (Ready Stock)
                                 </label>
                                 <div>
-                                    <label class="block text-xs font-medium text-stone-600 mb-1">Foto Produk</label>
+                                    <label class="block text-xs font-medium text-stone-600 mb-1">Foto Produk (Maks. 4 Foto)</label>
                                     <div class="flex flex-col gap-2">
                                         <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-emerald-600/50 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-900 text-xs font-semibold cursor-pointer transition">
                                             <i data-lucide="upload-cloud" class="w-4 h-4 text-emerald-700"></i>
-                                            <span id="uploadLabelText">Upload Foto (JPG / PNG / WebP)</span>
-                                            <input id="prodImageFile" type="file" accept="image/*" class="hidden" onchange="handleProductImageUpload(event)">
+                                            <span id="uploadLabelText">Upload Foto (Bisa Pilih s/d 4 Foto)</span>
+                                            <input id="prodImageFile" type="file" accept="image/*" multiple class="hidden" onchange="handleProductImageUpload(event)">
                                         </label>
-                                        <img id="prodImagePreview" src="" alt="Preview Foto" class="hidden w-full h-32 object-cover rounded-xl border border-stone-200">
-                                        <input id="prodImage" type="url" placeholder="Atau tempel URL gambar https://..."
-                                            oninput="updateImagePreview(this.value)"
+                                        <div id="prodGalleryPreview" class="grid grid-cols-4 gap-2 empty:hidden"></div>
+                                        <input id="prodImage" type="url" placeholder="Atau tempel URL foto utama https://..."
+                                            oninput="setMainImageFromUrl(this.value)"
                                             class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
                                     </div>
-                                    <p class="text-[10px] text-stone-400 mt-1">Otomatis tersimpan ke bucket Supabase <code>parcel-images</code>.</p>
+                                    <p class="text-[10px] text-stone-400 mt-1">Otomatis tersimpan ke bucket Supabase <code>parcel-images</code> (maks. 2MB/foto).</p>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium text-stone-600 mb-1">Deskripsi Singkat</label>
-                                    <textarea id="prodDesc" rows="2" placeholder="Isi parcel, kemasan, dan keunggulan..."
+                                    <label class="block text-xs font-medium text-stone-600 mb-1">Deskripsi Lengkap</label>
+                                    <textarea id="prodDesc" rows="3" placeholder="Isi parcel, ukuran, kemasan, dan keunggulan secara lengkap..."
                                         class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30"></textarea>
                                 </div>
                                 <button type="submit" id="saveProdBtn"
@@ -529,166 +527,174 @@
     </footer>
 
     <!-- ========================================================= -->
-    <!-- DRAWER KERANJANG BELANJA & CHECKOUT WHATSAPP              -->
+    <!-- MODAL DETAIL PRODUK (Galeri 4 Foto & Deskripsi Lengkap)   -->
     <!-- ========================================================= -->
-    <div id="cartOverlay" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs transition-opacity" onclick="toggleCartDrawer(false)"></div>
-    <aside id="cartDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
-        <div class="px-5 py-4 bg-gradient-to-r from-emerald-950 to-emerald-850 text-white flex items-center justify-between shrink-0 border-b-2 border-amber-500">
+    <div id="productDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/65 backdrop-blur-xs" onclick="closeProductDetail(event)">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-stone-200 overflow-hidden max-h-[90vh] flex flex-col md:flex-row fade-in" onclick="event.stopPropagation()">
+            <!-- Sisi Kiri: Galeri 4 Foto -->
+            <div class="md:w-1/2 bg-stone-50 p-4 flex flex-col gap-3 shrink-0">
+                <div class="relative aspect-square rounded-xl overflow-hidden bg-emerald-950/5 border border-stone-200">
+                    <img id="detailMainImg" src="" alt="Foto Produk" class="w-full h-full object-cover">
+                    <span id="detailBadge" class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide shadow-xs bg-emerald-600 text-white">Ready Stock</span>
+                </div>
+                <div id="detailThumbnails" class="grid grid-cols-4 gap-2"></div>
+            </div>
+
+            <!-- Sisi Kanan: Info & Deskripsi Full -->
+            <div class="md:w-1/2 p-5 sm:p-6 flex flex-col overflow-y-auto">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <span id="detailCategory" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold mb-2">Kategori</span>
+                        <h3 id="detailTitle" class="font-serif text-xl sm:text-2xl font-bold text-stone-900 leading-tight">Nama Produk</h3>
+                    </div>
+                    <button onclick="closeProductDetail()" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition shrink-0" title="Tutup">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="mt-3 flex items-baseline gap-3">
+                    <span id="detailPrice" class="text-2xl font-bold text-emerald-900">Rp0</span>
+                    <span id="detailStock" class="text-xs font-medium text-stone-500">Stok: 0 pcs</span>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-stone-100 flex-1">
+                    <h4 class="text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">Deskripsi Produk</h4>
+                    <p id="detailDesc" class="text-sm text-stone-600 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <div class="mt-5 pt-4 border-t border-stone-100 flex items-center gap-2">
+                    <button id="detailAddCartBtn" type="button"
+                        class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-amber-300 font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        Tambah ke Keranjang
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- DRAWER KERANJANG & CHECKOUT WHATSAPP                      -->
+    <!-- ========================================================= -->
+    <div id="cartOverlay" onclick="toggleCartDrawer(false)" class="hidden fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 transition-opacity"></div>
+    <aside id="cartDrawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-cream z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <!-- Header Drawer -->
+        <div class="px-5 py-4 bg-emerald-950 text-white flex items-center justify-between border-b border-amber-500/30">
             <div class="flex items-center gap-2.5">
                 <i data-lucide="shopping-bag" class="w-5 h-5 text-amber-400"></i>
-                <h3 class="font-serif text-lg font-bold">Keranjang Pesanan</h3>
+                <h2 class="font-serif font-bold text-lg">Keranjang Pesanan</h2>
             </div>
             <button onclick="toggleCartDrawer(false)" class="p-1.5 rounded-lg hover:bg-emerald-800 transition">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
 
+        <!-- Isi Keranjang -->
         <div class="flex-1 overflow-y-auto p-5 space-y-5">
             <div id="cartItemsList" class="space-y-3"></div>
-            <div id="cartEmptyMsg" class="hidden text-center py-12">
+            <div id="cartEmptyMsg" class="text-center py-12">
                 <i data-lucide="shopping-cart" class="w-12 h-12 text-stone-300 mx-auto mb-3"></i>
-                <p class="text-stone-600 font-medium">Keranjang masih kosong</p>
-                <p class="text-stone-400 text-xs mt-1">Pilih parcel favorit Anda di katalog.</p>
+                <p class="text-stone-600 font-semibold text-sm">Keranjang masih kosong</p>
+                <p class="text-stone-400 text-xs mt-1">Pilih parcel Lebaran favorit Anda di katalog.</p>
             </div>
 
-            <div id="checkoutFormSection" class="hidden space-y-4 pt-4 border-t border-stone-200">
-                <h4 class="font-semibold text-stone-800 text-sm">Data Pemesan</h4>
+            <!-- Form Pemesan & Info Referral -->
+            <div id="checkoutFormSection" class="hidden space-y-3 pt-4 border-t border-stone-200">
+                <h3 class="font-bold text-sm text-emerald-950">Data Pemesan</h3>
                 <div>
-                    <label class="block text-xs font-medium text-stone-600 mb-1">Nama Pemesan *</label>
+                    <label class="block text-xs font-medium text-stone-600 mb-1">Nama Lengkap *</label>
                     <input id="custName" type="text" placeholder="Contoh: Budi Santoso"
-                        class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                        class="w-full px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-stone-600 mb-1">No. WhatsApp Pemesan (Opsional)</label>
-                    <input id="custPhone" type="tel" placeholder="0812xxxxxxxx"
-                        class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                    <label class="block text-xs font-medium text-stone-600 mb-1">No. WhatsApp (Opsional)</label>
+                    <input id="custPhone" type="tel" placeholder="081234567890"
+                        class="w-full px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-stone-600 mb-1">Catatan / Kartu Ucapan (Opsional)</label>
-                    <textarea id="custNote" rows="2" placeholder="Contoh: Dari Keluarga Besar Budi, kirim H-5 Lebaran."
-                        class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30"></textarea>
+                    <textarea id="custNote" rows="2" placeholder="Dari Keluarga Besar Budi..."
+                        class="w-full px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30"></textarea>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-stone-600 mb-1">Kode Referral / Nama Teman (Opsional)</label>
-                    <div class="relative">
-                        <i data-lucide="ticket" class="w-4 h-4 text-amber-600 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input id="custReferral" type="text" placeholder="Contoh: BUDI"
-                            class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-stone-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
-                    </div>
-                    <p id="refDetectedHint" class="hidden text-[11px] text-emerald-700 font-medium mt-1">Kode referral terdeteksi otomatis dari link.</p>
+                    <label class="block text-xs font-medium text-stone-600 mb-1">Kode Referral Teman (Opsional)</label>
+                    <input id="custReferral" type="text" placeholder="Otomatis terisi dari link"
+                        class="w-full px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+                    <p id="refDetectedHint" class="hidden text-[11px] text-emerald-700 font-medium mt-1">Kode referral terdeteksi otomatis dari link!</p>
                 </div>
 
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2">
-                    <div class="flex items-start gap-2 text-amber-900 text-xs leading-relaxed">
-                        <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-                        <p id="checkoutNoteDisplay" class="font-medium">Saya setuju melanjutkan transaksi via WhatsApp dengan DP minimal 50%.</p>
-                    </div>
-                    <label class="flex items-start gap-2.5 cursor-pointer pt-1">
-                        <input id="dpAgreeCheckbox" type="checkbox" onchange="updateCheckoutButtonState()"
-                            class="w-4 h-4 mt-0.5 rounded text-emerald-700 focus:ring-emerald-600">
-                        <span class="text-xs text-stone-700">Saya setuju melanjutkan transaksi via WhatsApp dengan DP minimal <span id="agreeDpText">50</span>%.</span>
+                <!-- Ringkasan Catatan & Checkbox DP -->
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
+                    <p id="checkoutNoteDisplay" class="font-medium leading-relaxed">Transaksi dilanjutkan via WhatsApp dengan DP minimal 50%.</p>
+                    <label class="flex items-start gap-2 cursor-pointer pt-1">
+                        <input id="dpAgreeCheckbox" type="checkbox" onchange="updateCheckoutButtonState()" class="mt-0.5 w-4 h-4 rounded accent-emerald-800">
+                        <span class="font-semibold">Saya setuju melanjutkan transaksi via WhatsApp dengan DP minimal <span id="agreeDpText">50</span>%.</span>
                     </label>
                 </div>
             </div>
         </div>
 
-        <div id="cartFooter" class="hidden border-t border-stone-200 bg-stone-50 p-5 space-y-3 shrink-0">
-            <div class="space-y-1.5 text-sm">
-                <div class="flex justify-between text-stone-600">
+        <!-- Footer Drawer -->
+        <div id="cartFooter" class="hidden p-5 bg-white border-t border-stone-200 space-y-3">
+            <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-stone-500">
                     <span>Subtotal</span>
-                    <span id="cartSubtotal" class="font-medium">Rp0</span>
+                    <span id="cartSubtotal">Rp0</span>
                 </div>
-                <div class="flex justify-between text-base font-bold text-stone-900">
+                <div class="flex justify-between font-bold text-sm text-emerald-950 pt-1">
                     <span>Total Harga</span>
                     <span id="cartTotal">Rp0</span>
                 </div>
-                <div class="flex justify-between text-sm font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200/80 px-3 py-2 rounded-xl">
+                <div class="flex justify-between font-semibold text-xs text-amber-700">
                     <span>Minimal DP (<span id="cartDpPercent">50</span>%)</span>
                     <span id="cartDpAmount">Rp0</span>
                 </div>
             </div>
             <button id="checkoutWaBtn" onclick="handleCheckoutWA()" disabled
-                class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-stone-300 disabled:cursor-not-allowed text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
-                <i data-lucide="message-circle" class="w-5 h-5"></i>
-                Checkout via WhatsApp
+                class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-700 disabled:bg-stone-300 disabled:cursor-not-allowed text-white font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                Pesan via WhatsApp
             </button>
-            <!-- Link Sekunder Bantuan WA -->
-            <button type="button" onclick="openHelpFromCart()"
-                class="w-full text-center text-xs text-emerald-800 hover:text-emerald-950 font-medium underline decoration-emerald-700/40 pt-0.5">
-                Ada request khusus / bingung pilih paket? Tanya Admin di WA
+            <button type="button" onclick="openHelpFromCart()" class="w-full text-[11px] font-medium text-emerald-800 hover:underline text-center">
+                Butuh request custom / pesanan kantor? Chat Admin
             </button>
         </div>
     </aside>
 
     <!-- ========================================================= -->
-    <!-- FLOATING WHATSAPP HELP & QUICK-REPLY WIDGET               -->
+    <!-- FLOATING WHATSAPP HELP WIDGET                             -->
     <!-- ========================================================= -->
-    <div id="waHelpWidget" class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
-        <!-- Popup Card Quick-Reply -->
-        <div id="waHelpPopup" class="hidden w-[calc(100vw-2.5rem)] max-w-xs sm:max-w-sm bg-white rounded-2xl shadow-2xl border border-emerald-900/10 overflow-hidden fade-in">
-            <!-- Header Popup -->
-            <div class="bg-gradient-to-r from-emerald-950 to-emerald-800 text-white px-4 py-3.5 flex items-center justify-between border-b-2 border-amber-400">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-full bg-emerald-500/25 border border-emerald-300/40 flex items-center justify-center text-amber-300">
-                        <i data-lucide="headphones" class="w-4 h-4"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-bold text-sm leading-tight">Butuh Bantuan? Chat Admin</h4>
-                        <p class="text-[11px] text-emerald-200 flex items-center gap-1 mt-0.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-                            Respon cepat via WhatsApp
-                        </p>
-                    </div>
+    <div id="waHelpWidget" class="fixed bottom-5 right-5 z-40">
+        <!-- Popup Quick-Reply -->
+        <div id="waHelpPopup" class="hidden mb-3 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-stone-200 overflow-hidden fade-in">
+            <div class="bg-emerald-950 text-white px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span class="font-bold text-sm">Bantuan Admin Parcel</span>
                 </div>
-                <button onclick="toggleWaHelpPopup(false)" class="p-1 rounded-lg hover:bg-white/10 transition" title="Tutup">
+                <button onclick="toggleWaHelpPopup(false)" class="text-emerald-200 hover:text-white">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-
-            <!-- Body Popup -->
             <div class="p-4 space-y-3">
-                <p class="text-xs text-stone-600 leading-relaxed">
-                    Assalamu'alaikum! Pilih topik pertanyaan cepat atau tulis pesan langsung untuk Admin:
-                </p>
-
-                <!-- 3 Tombol Quick-Reply -->
-                <div class="flex flex-col gap-1.5" id="waQuickTopics">
-                    <button type="button" onclick="selectHelpTopic(this, 'Tanya Stok & Ongkir')"
-                        class="wa-topic-btn text-left px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:border-emerald-600 hover:bg-emerald-50 text-xs font-medium text-stone-700 transition flex items-center justify-between">
-                        <span>📦 Tanya Stok &amp; Ongkir</span>
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-stone-400"></i>
-                    </button>
-                    <button type="button" onclick="selectHelpTopic(this, 'Request Parcel Custom / Kantor')"
-                        class="wa-topic-btn text-left px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:border-emerald-600 hover:bg-emerald-50 text-xs font-medium text-stone-700 transition flex items-center justify-between">
-                        <span>🏢 Request Parcel Custom / Kantor</span>
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-stone-400"></i>
-                    </button>
-                    <button type="button" onclick="selectHelpTopic(this, 'Konfirmasi Pembayaran DP')"
-                        class="wa-topic-btn text-left px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:border-emerald-600 hover:bg-emerald-50 text-xs font-medium text-stone-700 transition flex items-center justify-between">
-                        <span>💳 Konfirmasi Pembayaran DP</span>
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-stone-400"></i>
-                    </button>
+                <p class="text-xs text-stone-600">Pilih topik pertanyaan untuk langsung terhubung ke WhatsApp kami:</p>
+                <div class="grid grid-cols-1 gap-1.5">
+                    <button type="button" onclick="selectHelpTopic(this, 'Tanya Stok & Ongkir')" class="wa-topic-btn text-left px-3 py-2 rounded-xl border border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600/30 text-xs font-semibold transition">Tanya Stok &amp; Ongkir</button>
+                    <button type="button" onclick="selectHelpTopic(this, 'Request Parcel Custom / Kantor')" class="wa-topic-btn text-left px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 text-xs font-semibold transition">Request Parcel Custom / Kantor</button>
+                    <button type="button" onclick="selectHelpTopic(this, 'Konfirmasi DP / Pembayaran')" class="wa-topic-btn text-left px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 text-xs font-semibold transition">Konfirmasi DP / Pembayaran</button>
                 </div>
-
-                <!-- Input Pesan Bebas -->
-                <div>
-                    <textarea id="waHelpCustomMsg" rows="2" placeholder="Tulis pertanyaan Anda di sini (opsional)..."
-                        class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 resize-none"></textarea>
-                </div>
-
+                <textarea id="waHelpCustomMsg" rows="2" placeholder="Tulis pertanyaan tambahan (opsional)..."
+                    class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600/30"></textarea>
                 <button type="button" onclick="sendWaHelpMessage()"
-                    class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm">
-                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                    Kirim ke WhatsApp
+                    class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i> Mulai Chat WhatsApp
                 </button>
             </div>
         </div>
-
-        <!-- Tombol Floating -->
-        <button id="waFloatingBtn" onclick="toggleWaHelpPopup()"
-            class="wa-pulse flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-xl transition transform hover:scale-105 border-2 border-amber-300/70">
-            <i data-lucide="message-circle" class="w-5 h-5"></i>
-            <span>Tanya Admin</span>
+        <!-- Tombol Bulat Floating -->
+        <button onclick="toggleWaHelpPopup()" title="Butuh Bantuan? Chat WhatsApp"
+            class="wa-pulse ml-auto w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-xl flex items-center justify-center transition">
+            <i data-lucide="message-circle" class="w-7 h-7"></i>
         </button>
     </div>
 
@@ -705,15 +711,12 @@
         /**
          * =================================================================
          * KONFIGURASI SUPABASE
-         * Isi kedua konstanta di bawah dengan Project URL dan Anon Public Key
-         * dari dashboard Supabase Anda (Project Settings -> API).
-         *
-         * Jika dibiarkan kosong (''), aplikasi otomatis berjalan dalam
-         * MODE DEMO menggunakan data dummy & localStorage.
+         * Paste anon public key lu dari menu Project Settings -> API Keys
+         * ke dalam tanda kutip SUPABASE_ANON_KEY di bawah ini.
          * =================================================================
          */
-        const SUPABASE_URL = 'https://pewhfrdiyylvrmjyvbwl.supabase.co';  
-        const SUPABASE_ANON_KEY = 'sb_publishable_Kz_sphsalYMsUk4PwlBVmg_gs8VJs8s'; 
+        const SUPABASE_URL = 'https://pewhfrdiyylvrmjyvbwl.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_Kz_sphsalYMsUk4PwlBVmg_gs8VJs8s'; // <-- Paste anon public key lu di sini
 
         const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
         const supabaseClient = isSupabaseConfigured
@@ -784,8 +787,8 @@
         let selectedCategory = 'all';
         let currentAdmin = null;
         let selectedHelpTopic = 'Tanya Stok & Ongkir';
-
-        const formatRp = (num) => 'Rp' + Number(num || 0).toLocaleString('id-ID');
+        let currentGalleryImages = [];
+        let activeDetailProductId = null;
 
         let toastTimer = null;
         function showToast(msg) {
@@ -1034,7 +1037,7 @@
 
                 return `
                     <div class="bg-white rounded-2xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col group">
-                        <div class="relative aspect-[4/3] bg-emerald-950/5 overflow-hidden">
+                        <div class="relative aspect-[4/3] bg-emerald-950/5 overflow-hidden cursor-pointer" onclick="openProductDetail('${p.id}')">
                             <img src="${p.image_url || fallbackImg}" alt="${p.name}"
                                 onerror="this.src='${fallbackImg}'"
                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-500 ${!available ? 'grayscale opacity-60' : ''}">
@@ -1044,18 +1047,25 @@
                             <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide shadow-xs ${badgeStyle}">
                                 ${statusBadge}
                             </span>
+                            ${Array.isArray(p.gallery_images) && p.gallery_images.length > 1 ? `
+                            <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-medium backdrop-blur-xs">
+                                ${p.gallery_images.length} Foto
+                            </span>` : ''}
                         </div>
                         <div class="p-4 flex-1 flex flex-col">
-                            <h3 class="font-bold text-stone-900 text-base leading-snug">${p.name}</h3>
+                            <h3 onclick="openProductDetail('${p.id}')" class="font-bold text-stone-900 text-base leading-snug cursor-pointer hover:text-emerald-800 transition">${p.name}</h3>
                             <p class="text-xs text-stone-500 mt-1 line-clamp-2 flex-1">${p.description || 'Parcel Lebaran spesial siap kirim.'}</p>
-                            <div class="flex items-end justify-between mt-4 pt-3 border-t border-stone-100">
+                            <button type="button" onclick="openProductDetail('${p.id}')" class="text-left text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 mt-1 w-fit underline decoration-emerald-600/40">
+                                Lihat Detail &amp; Foto
+                            </button>
+                            <div class="flex items-end justify-between mt-3 pt-3 border-t border-stone-100">
                                 <div>
                                     <div class="text-lg font-bold text-emerald-900">${formatRp(p.price)}</div>
                                     <div class="text-[11px] text-stone-400">Stok: ${p.stock} pcs</div>
                                 </div>
                                 ${!available ? `
-                                    <button disabled class="px-3 py-2 rounded-xl bg-stone-100 text-stone-400 text-xs font-semibold cursor-not-allowed">
-                                        Sold Out
+                                    <button disabled class="px-3.5 py-2 rounded-xl bg-stone-200 text-stone-400 text-xs font-semibold cursor-not-allowed">
+                                        Habis
                                     </button>
                                 ` : qty === 0 ? `
                                     <button onclick="addToCart('${p.id}')"
@@ -1321,8 +1331,13 @@
             lucide.createIcons();
         }
 
+        function formatRp(num) {
+            return 'Rp' + Number(num || 0).toLocaleString('id-ID');
+        }
+
         function renderAdminDashboard() {
-            document.getElementById('loggedAdminEmail').textContent = currentAdmin ? currentAdmin.email : '-';
+            const emailEl = document.getElementById('loggedAdminEmail');
+            if (emailEl && currentAdmin) emailEl.textContent = currentAdmin.email || 'Admin';
             renderAdminCategories();
             renderAdminProducts();
             renderAdminOrders();
@@ -1331,15 +1346,19 @@
 
         function renderAdminCategories() {
             const select = document.getElementById('prodCategory');
-            select.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-
+            if (select) {
+                select.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            }
             const list = document.getElementById('adminCategoryList');
+            if (!list) return;
+            if (categories.length === 0) {
+                list.innerHTML = `<p class="text-xs text-stone-400 text-center py-2">Belum ada kategori.</p>`;
+                return;
+            }
             list.innerHTML = categories.map(c => `
-                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80 text-sm">
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs">
                     <span class="font-medium text-stone-700">${c.name}</span>
-                    <button onclick="handleDeleteCategory('${c.id}')" class="text-red-500 hover:text-red-700 p-1" title="Hapus kategori">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
+                    <button onclick="handleDeleteCategory('${c.id}')" class="text-red-500 hover:text-red-700 font-semibold">Hapus</button>
                 </div>
             `).join('');
         }
@@ -1348,8 +1367,7 @@
             e.preventDefault();
             const name = document.getElementById('newCatName').value.trim();
             if (!name) return;
-            const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-
+            const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
             if (isSupabaseConfigured) {
                 const { error } = await supabaseClient.from('categories').insert([{ name, slug }]);
                 if (error) { showToast('Gagal: ' + error.message); return; }
@@ -1375,31 +1393,102 @@
         }
 
         function renderAdminProducts() {
-            document.getElementById('adminProdCount').textContent = products.length;
+            const countEl = document.getElementById('adminProdCount');
+            if (countEl) countEl.textContent = products.length;
             const tbody = document.getElementById('adminProductTableBody');
-            tbody.innerHTML = products.map(p => `
-                <tr class="hover:bg-stone-50">
-                    <td class="px-3 py-3">
-                        <div class="font-semibold text-stone-800">${p.name}</div>
-                        <div class="text-[11px] text-stone-500">${getCategoryName(p.category_id)}</div>
-                    </td>
-                    <td class="px-3 py-3 font-medium text-emerald-900 whitespace-nowrap">${formatRp(p.price)}</td>
-                    <td class="px-3 py-3 whitespace-nowrap">${p.stock} pcs</td>
-                    <td class="px-3 py-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${p.is_available ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
-                            ${p.is_available ? 'Tersedia' : 'Habis'}
-                        </span>
-                    </td>
-                    <td class="px-3 py-3 text-right whitespace-nowrap">
-                        <button onclick="editProduct('${p.id}')" class="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg" title="Edit">
-                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                        </button>
-                        <button onclick="handleDeleteProduct('${p.id}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg" title="Hapus">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </td>
-                </tr>
+            if (!tbody) return;
+            if (products.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-stone-400 text-xs">Belum ada produk parcel.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = products.map(p => {
+                const fallbackImg = `https://placehold.co/100x100/064e3b/fbbf24?text=P`;
+                return `
+                    <tr class="hover:bg-stone-50">
+                        <td class="px-3 py-3">
+                            <div class="flex items-center gap-3">
+                                <img src="${p.image_url || fallbackImg}" onerror="this.src='${fallbackImg}'" class="w-10 h-10 rounded-lg object-cover border border-stone-200 shrink-0">
+                                <div>
+                                    <div class="font-semibold text-stone-800">${p.name}</div>
+                                    <div class="text-[11px] text-stone-400">${getCategoryName(p.category_id)}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-3 py-3 font-medium text-emerald-900 whitespace-nowrap">${formatRp(p.price)}</td>
+                        <td class="px-3 py-3 text-stone-600">${p.stock} pcs</td>
+                        <td class="px-3 py-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.is_available && p.stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                                ${p.is_available && p.stock > 0 ? 'Ready' : 'Habis'}
+                            </span>
+                        </td>
+                        <td class="px-3 py-3 text-right whitespace-nowrap">
+                            <button onclick="editProduct('${p.id}')" class="text-xs font-semibold text-emerald-800 hover:underline mr-2">Edit</button>
+                            <button onclick="handleDeleteProduct('${p.id}')" class="text-xs font-semibold text-red-600 hover:underline">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openProductDetail(productId) {
+            const p = products.find(x => x.id === productId);
+            if (!p) return;
+            activeDetailProductId = p.id;
+
+            const fallbackImg = `https://placehold.co/600x400/064e3b/fbbf24?text=${encodeURIComponent(p.name)}`;
+            const imgs = (Array.isArray(p.gallery_images) && p.gallery_images.length > 0)
+                ? p.gallery_images
+                : [p.image_url || fallbackImg];
+
+            const mainImg = document.getElementById('detailMainImg');
+            mainImg.src = imgs[0];
+            mainImg.onerror = () => { mainImg.src = fallbackImg; };
+
+            const thumbs = document.getElementById('detailThumbnails');
+            thumbs.innerHTML = imgs.slice(0, 4).map((url, idx) => `
+                <button type="button" onclick="setDetailMainImage('${url}', this)"
+                    class="detail-thumb aspect-square rounded-lg overflow-hidden border-2 transition ${idx === 0 ? 'border-emerald-700 ring-1 ring-emerald-600/30' : 'border-stone-200 hover:border-emerald-400'}">
+                    <img src="${url}" alt="Thumb ${idx + 1}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover">
+                </button>
             `).join('');
+
+            document.getElementById('detailCategory').textContent = getCategoryName(p.category_id);
+            document.getElementById('detailTitle').textContent = p.name;
+            document.getElementById('detailPrice').textContent = formatRp(p.price);
+            document.getElementById('detailStock').textContent = `Stok: ${p.stock} pcs`;
+            document.getElementById('detailDesc').textContent = p.description || 'Parcel Lebaran spesial siap kirim.';
+
+            const available = p.is_available && p.stock > 0;
+            const badgeEl = document.getElementById('detailBadge');
+            badgeEl.textContent = !available ? 'Sold Out' : (p.badge || 'Ready Stock');
+            badgeEl.className = `absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide shadow-xs ${!available ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'}`;
+
+            const addBtn = document.getElementById('detailAddCartBtn');
+            addBtn.disabled = !available;
+            addBtn.onclick = () => { addToCart(p.id); closeProductDetail(); };
+            addBtn.className = `flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm ${
+                available ? 'bg-emerald-900 hover:bg-emerald-800 text-amber-300' : 'bg-stone-200 text-stone-400 cursor-not-allowed'
+            }`;
+
+            document.getElementById('productDetailModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function setDetailMainImage(url, btn) {
+            document.getElementById('detailMainImg').src = url;
+            document.querySelectorAll('.detail-thumb').forEach(el => {
+                el.classList.remove('border-emerald-700', 'ring-1', 'ring-emerald-600/30');
+                el.classList.add('border-stone-200');
+            });
+            if (btn) {
+                btn.classList.remove('border-stone-200');
+                btn.classList.add('border-emerald-700', 'ring-1', 'ring-emerald-600/30');
+            }
+        }
+
+        function closeProductDetail() {
+            document.getElementById('productDetailModal').classList.add('hidden');
+            activeDetailProductId = null;
         }
 
         function editProduct(id) {
@@ -1411,8 +1500,11 @@
             document.getElementById('prodPrice').value = p.price;
             document.getElementById('prodStock').value = p.stock;
             document.getElementById('prodAvailable').checked = p.is_available;
-            document.getElementById('prodImage').value = p.image_url || '';
-            updateImagePreview(p.image_url || '');
+            currentGalleryImages = Array.isArray(p.gallery_images) && p.gallery_images.length > 0
+                ? [...p.gallery_images].slice(0, 4)
+                : (p.image_url ? [p.image_url] : []);
+            document.getElementById('prodImage').value = currentGalleryImages[0] || '';
+            renderGalleryPreview();
             document.getElementById('prodDesc').value = p.description || '';
             document.getElementById('productFormTitle').textContent = 'Edit Produk Parcel';
             document.getElementById('cancelEditBtn').classList.remove('hidden');
@@ -1425,86 +1517,108 @@
             document.getElementById('prodPrice').value = '';
             document.getElementById('prodStock').value = '';
             document.getElementById('prodAvailable').checked = true;
+            currentGalleryImages = [];
             document.getElementById('prodImage').value = '';
             document.getElementById('prodImageFile').value = '';
-            updateImagePreview('');
-            document.getElementById('uploadLabelText').textContent = 'Upload Foto (JPG / PNG / WebP)';
+            renderGalleryPreview();
+            document.getElementById('uploadLabelText').textContent = 'Upload Foto (Bisa Pilih s/d 4 Foto)';
             document.getElementById('prodDesc').value = '';
             document.getElementById('productFormTitle').textContent = 'Tambah Produk Parcel';
             document.getElementById('cancelEditBtn').classList.add('hidden');
             document.getElementById('saveProdBtn').textContent = 'Simpan Produk';
         }
 
-        function updateImagePreview(url) {
-            const preview = document.getElementById('prodImagePreview');
-            if (!preview) return;
-            if (url) {
-                preview.src = url;
-                preview.classList.remove('hidden');
-            } else {
-                preview.src = '';
-                preview.classList.add('hidden');
-            }
+        function setMainImageFromUrl(url) {
+            const trimmed = (url || '').trim();
+            if (!trimmed) return;
+            if (currentGalleryImages.length === 0) currentGalleryImages = [trimmed];
+            else currentGalleryImages[0] = trimmed;
+            renderGalleryPreview();
+        }
+
+        function removeGalleryImage(index) {
+            currentGalleryImages.splice(index, 1);
+            document.getElementById('prodImage').value = currentGalleryImages[0] || '';
+            renderGalleryPreview();
+        }
+
+        function renderGalleryPreview() {
+            const container = document.getElementById('prodGalleryPreview');
+            if (!container) return;
+            container.innerHTML = currentGalleryImages.map((url, idx) => `
+                <div class="relative aspect-square rounded-lg overflow-hidden border border-stone-200 group">
+                    <img src="${url}" alt="Foto ${idx + 1}" class="w-full h-full object-cover">
+                    <button type="button" onclick="removeGalleryImage(${idx})"
+                        class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center shadow-xs" title="Hapus">×</button>
+                    ${idx === 0 ? `<span class="absolute bottom-0 inset-x-0 bg-emerald-950/75 text-amber-300 text-[9px] text-center font-semibold py-0.5">Utama</span>` : ''}
+                </div>
+            `).join('');
         }
 
         async function handleProductImageUpload(e) {
-            const file = e.target.files?.[0];
-            if (!file) return;
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
 
-            const labelText = document.getElementById('uploadLabelText');
-            if (file.size > 2 * 1024 * 1024) {
-                showToast('Ukuran foto maksimal 2MB ya bro!');
+            const remainingSlots = 4 - currentGalleryImages.length;
+            if (remainingSlots <= 0) {
+                showToast('Maksimal 4 foto per produk!');
                 e.target.value = '';
                 return;
             }
+            const filesToProcess = files.slice(0, remainingSlots);
+            const labelText = document.getElementById('uploadLabelText');
 
-            if (isSupabaseConfigured) {
-                labelText.textContent = 'Mengupload ke Supabase...';
-                try {
-                    const ext = file.name.split('.').pop() || 'webp';
-                    const filePath = `parcel-${Date.now()}.${ext}`;
-                    const { error } = await supabaseClient.storage
-                        .from('parcel-images')
-                        .upload(filePath, file, { upsert: true });
-
-                    if (error) throw error;
-
-                    const { data } = supabaseClient.storage
-                        .from('parcel-images')
-                        .getPublicUrl(filePath);
-
-                    document.getElementById('prodImage').value = data.publicUrl;
-                    updateImagePreview(data.publicUrl);
-                    labelText.textContent = 'Foto berhasil diupload!';
-                    showToast('Foto produk berhasil diupload');
-                } catch (err) {
-                    console.error('Upload error:', err);
-                    labelText.textContent = 'Upload Foto (JPG / PNG / WebP)';
-                    showToast('Gagal upload: ' + err.message);
+            for (const file of filesToProcess) {
+                if (file.size > 2 * 1024 * 1024) {
+                    showToast(`${file.name} melebihi 2MB, dilewati`);
+                    continue;
                 }
-            } else {
-                // Mode Demo: preview lokal menggunakan Data URL sementara
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    document.getElementById('prodImage').value = ev.target.result;
-                    updateImagePreview(ev.target.result);
-                    labelText.textContent = 'Foto siap (Mode Demo)';
-                    showToast('Foto dimuat (Mode Demo)');
-                };
-                reader.readAsDataURL(file);
+                if (isSupabaseConfigured) {
+                    labelText.textContent = 'Mengupload ke Supabase...';
+                    try {
+                        const ext = file.name.split('.').pop() || 'webp';
+                        const filePath = `parcel-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
+                        const { error } = await supabaseClient.storage
+                            .from('parcel-images')
+                            .upload(filePath, file, { upsert: true });
+                        if (error) throw error;
+                        const { data } = supabaseClient.storage.from('parcel-images').getPublicUrl(filePath);
+                        currentGalleryImages.push(data.publicUrl);
+                    } catch (err) {
+                        console.error('Upload error:', err);
+                        showToast('Gagal upload: ' + err.message);
+                    }
+                } else {
+                    const dataUrl = await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = (ev) => resolve(ev.target.result);
+                        reader.readAsDataURL(file);
+                    });
+                    currentGalleryImages.push(dataUrl);
+                }
             }
+
+            document.getElementById('prodImage').value = currentGalleryImages[0] || '';
+            renderGalleryPreview();
+            e.target.value = '';
+            labelText.textContent = `${currentGalleryImages.length}/4 Foto Terpasang`;
+            showToast('Foto produk berhasil ditambahkan');
         }
 
         async function handleSaveProduct(e) {
             e.preventDefault();
             const id = document.getElementById('prodId').value;
+            const mainImgUrl = document.getElementById('prodImage').value.trim() || currentGalleryImages[0] || null;
+            const gallery = currentGalleryImages.length > 0 ? currentGalleryImages.slice(0, 4) : (mainImgUrl ? [mainImgUrl] : []);
+
             const payload = {
                 name: document.getElementById('prodName').value.trim(),
                 category_id: document.getElementById('prodCategory').value,
                 price: parseInt(document.getElementById('prodPrice').value, 10),
                 stock: parseInt(document.getElementById('prodStock').value, 10),
                 is_available: document.getElementById('prodAvailable').checked,
-                image_url: document.getElementById('prodImage').value.trim() || null,
+                image_url: mainImgUrl,
+                gallery_images: gallery,
                 description: document.getElementById('prodDesc').value.trim() || null
             };
 
